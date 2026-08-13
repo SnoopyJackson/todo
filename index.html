@@ -11,6 +11,7 @@
 
 <nav id="nav">
   <button class="tab active" data-id="daily">Daily</button>
+  <button class="tab" data-id="weekly">Weekly</button>
   <button class="tab" data-id="monthly">Monthly</button>
   <button class="tab" data-id="yearly">Yearly</button>
   <button class="tab" data-id="longterm">Long&#8209;term</button>
@@ -36,6 +37,20 @@
   <ul class="task-list" id="list-daily"></ul>
   <div class="empty" id="empty-daily"><div class="empty-glyph">&#9671;</div>nothing yet</div>
   <div class="history-section" id="history-daily"></div>
+</div>
+
+<!-- WEEKLY -->
+<div class="panel" id="panel-weekly" data-id="weekly">
+  <div class="panel-header">
+    <div class="horizon-label">Weekly</div>
+    <div class="panel-title">Week&#8217;s<br><em>rhythm.</em></div>
+    <div class="panel-meta">MON &middot; TUE &middot; WED &middot; THU &middot; FRI &middot; SAT &middot; SUN</div>
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="pf-weekly"></div></div>
+      <div class="progress-nums"><span id="ps-weekly">0 of 7 days planned</span><span id="pp-weekly"></span></div>
+    </div>
+  </div>
+  <div id="weekly-days"></div>
 </div>
 
 <!-- MONTHLY -->

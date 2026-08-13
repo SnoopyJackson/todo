@@ -4,6 +4,7 @@ const todayKey = now.toISOString().slice(0,10);
 // Storage keys — daily resets each day, monthly each month, yearly each year, longterm persists
 const keys = {
   daily:    'goals_daily_'    + now.toISOString().slice(0,10),
+  weekly:   'goals_weekly',
   monthly:  'goals_monthly_'  + now.toISOString().slice(0,7),
   yearly:   'goals_yearly_'   + now.getFullYear(),
   longterm: 'goals_longterm',
@@ -31,6 +32,15 @@ const state = {};
 
 // Habits state: [{id, name, log: {date: bool}}]
 state.habits = JSON.parse(localStorage.getItem(keys.habits) || '[]');
+
+// Weekly timetable state: { monday: [{text}], ... }
+const dayNames  = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+const dayLabels = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const todayIdx  = (now.getDay() + 6) % 7; // 0 = Monday
+state.weekly = JSON.parse(localStorage.getItem(keys.weekly) || '{}');
+dayNames.forEach(d => { if (!state.weekly[d]) state.weekly[d] = []; });
+
+function saveWeekly() { localStorage.setItem(keys.weekly, JSON.stringify(state.weekly)); }
 
 function save(id) { localStorage.setItem(keys[id], JSON.stringify(state[id])); }
 
@@ -276,6 +286,73 @@ function renderHabits() {
   });
 }
 
+function renderWeekly(focusDay) {
+  const container = document.getElementById('weekly-days');
+  container.innerHTML = '';
+  let plannedDays = 0, totalCount = 0;
+
+  dayNames.forEach((day, di) => {
+    const acts = state.weekly[day];
+    if (acts.length) plannedDays++;
+    totalCount += acts.length;
+
+    const block = document.createElement('div');
+    block.className = 'week-day' + (di === todayIdx ? ' today' : '');
+    block.dataset.day = day;
+    block.innerHTML = `
+      <div class="week-day-head">
+        <span class="week-day-name">${dayLabels[di]}</span>
+        <span class="week-day-count">${acts.length || ''}</span>
+      </div>
+      <div class="week-add-row" data-id="weekly">
+        <span class="plus">+</span>
+        <input type="text" placeholder="add activity\u2026" autocomplete="off">
+        <span class="enter-hint">\u21B5</span>
+      </div>
+      <ul class="week-list"></ul>
+    `;
+
+    const input = block.querySelector('input');
+    input.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      const val = e.target.value.trim();
+      if (!val) return;
+      state.weekly[day].push({ text: val });
+      saveWeekly();
+      renderWeekly(day);
+    });
+
+    const ul = block.querySelector('.week-list');
+    acts.forEach((act, ai) => {
+      const li = document.createElement('li');
+      li.className = 'week-item';
+      li.innerHTML = `
+        <span class="week-dot"></span>
+        <span class="week-label">${esc(act.text)}</span>
+        <button class="del" title="Delete">\u00d7</button>
+      `;
+      li.querySelector('.del').addEventListener('click', () => {
+        state.weekly[day].splice(ai, 1);
+        saveWeekly();
+        renderWeekly();
+      });
+      ul.appendChild(li);
+    });
+
+    container.appendChild(block);
+  });
+
+  const pct = Math.round(plannedDays / 7 * 100);
+  document.getElementById('pf-weekly').style.width = pct + '%';
+  document.getElementById('ps-weekly').textContent = `${plannedDays} of 7 days planned`;
+  document.getElementById('pp-weekly').textContent = totalCount ? totalCount + ' total' : '';
+
+  if (focusDay) {
+    const fi = container.querySelector(`.week-day[data-day="${focusDay}"] input`);
+    if (fi) fi.focus();
+  }
+}
+
 // Tabs
 document.querySelectorAll('.tab').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -288,4 +365,5 @@ document.querySelectorAll('.tab').forEach(btn => {
 
 // Init
 ['daily','monthly','yearly','longterm'].forEach(render);
+renderWeekly();
 renderHabits();

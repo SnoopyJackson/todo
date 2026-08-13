@@ -9,6 +9,7 @@
   --sub:      #888;
   --text:     #e2ddd6;
   --daily:    #a8c4a2;
+  --weekly:   #a2c4b8;
   --monthly:  #a2b8c4;
   --yearly:   #c4b4a2;
   --longterm: #b8a2c4;
@@ -69,6 +70,7 @@ nav {
 
 .tab.active { color: var(--text); }
 .tab[data-id="daily"].active::after    { background: var(--daily);    left: 16px; right: 16px; }
+.tab[data-id="weekly"].active::after   { background: var(--weekly);   left: 16px; right: 16px; }
 .tab[data-id="monthly"].active::after  { background: var(--monthly);  left: 16px; right: 16px; }
 .tab[data-id="yearly"].active::after   { background: var(--yearly);   left: 16px; right: 16px; }
 .tab[data-id="longterm"].active::after { background: var(--longterm); left: 16px; right: 16px; }
@@ -103,6 +105,7 @@ nav {
 }
 
 [data-id="daily"]    .horizon-label { color: var(--daily); }
+[data-id="weekly"]   .horizon-label { color: var(--weekly); }
 [data-id="monthly"]  .horizon-label { color: var(--monthly); }
 [data-id="yearly"]   .horizon-label { color: var(--yearly); }
 [data-id="longterm"] .horizon-label { color: var(--longterm); }
@@ -145,6 +148,7 @@ nav {
   transition: width 0.5s cubic-bezier(.4,0,.2,1);
 }
 [data-id="daily"]    .progress-fill { background: var(--daily); }
+[data-id="weekly"]   .progress-fill { background: var(--weekly); }
 [data-id="monthly"]  .progress-fill { background: var(--monthly); }
 [data-id="yearly"]   .progress-fill { background: var(--yearly); }
 [data-id="longterm"] .progress-fill { background: var(--longterm); }
@@ -180,6 +184,7 @@ nav {
 }
 
 [data-id="daily"]:focus-within    .plus { color: var(--daily); }
+[data-id="weekly"]:focus-within   .plus { color: var(--weekly); }
 [data-id="monthly"]:focus-within  .plus { color: var(--monthly); }
 [data-id="yearly"]:focus-within   .plus { color: var(--yearly); }
 [data-id="longterm"]:focus-within .plus { color: var(--longterm); }
@@ -358,6 +363,83 @@ ul.task-list {
   color: var(--dim);
   letter-spacing: 0.08em;
   padding: 0 14px 6px 40px;
+}
+
+/* ── WEEKLY ── */
+.week-day {
+  margin-bottom: 18px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.week-day.today { border-color: var(--weekly); }
+
+.week-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.week-day-name {
+  font-size: 10px;
+  font-weight: 300;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sub);
+}
+.week-day.today .week-day-name { color: var(--weekly); }
+.week-day-count {
+  font-size: 9px;
+  color: var(--dim);
+  letter-spacing: 0.08em;
+}
+
+.week-add-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  transition: border-color 0.2s;
+}
+.week-add-row input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  font-family: 'Martian Mono', monospace;
+  font-size: 12px;
+  font-weight: 200;
+  color: var(--text);
+  letter-spacing: 0.03em;
+}
+.week-add-row input::placeholder { color: var(--muted); }
+
+.week-list { list-style: none; }
+.week-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--border);
+  animation: slideIn 0.22s ease both;
+  transition: background 0.15s;
+}
+.week-item:hover { background: #151515; }
+.week-item:hover .del { opacity: 1; }
+.week-dot {
+  width: 4px; height: 4px;
+  background: var(--weekly);
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+.week-label {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 200;
+  letter-spacing: 0.03em;
+  line-height: 1.5;
+  color: var(--text);
+  word-break: break-word;
 }
 
 /* ── HISTORY ── */
