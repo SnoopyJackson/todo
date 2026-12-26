@@ -495,8 +495,96 @@ ul.task-list {
   opacity: 0.45;
 }
 
-/* ── MOBILE ── */
-@media(max-width:480px) {
-  .tab { padding: 16px 14px; font-size: 8px; }
-  .panel { padding: 36px 16px 0; }
+/* ── BACKUP ── */
+.backup {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 56px;
+}
+.backup button {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--sub);
+  font-family: 'Martian Mono', monospace;
+  font-size: 9px;
+  font-weight: 300;
+  letter-spacing: 0.1em;
+  padding: 10px 14px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+.backup button:hover { color: var(--text); border-color: var(--muted); }
+
+/* ── PHONE / TOUCH ── */
+@media (max-width:480px), (hover:none) and (pointer:coarse) {
+  html {
+    background: var(--bg);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    min-height: 100dvh;
+    padding-bottom: calc(48px + env(safe-area-inset-bottom));
+  }
+
+  /* Keep clear of the notch and rounded corners */
+  nav {
+    -webkit-backdrop-filter: blur(12px);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+  .panel {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+
+  /* Below 16px, iOS Safari zooms the page when an input is focused */
+  .add-row input, .week-add-row input { font-size: 16px; min-width: 0; }
+
+  .task-label, .habit-name, .week-label { font-size: 14px; }
+  .horizon-label, .panel-meta, .progress-nums, .streak-badge,
+  .week-day-name, .week-day-count, .habit-grid-label,
+  .history-title, .history-period, .enter-hint, .backup button { font-size: 11px; }
+  .history-item { font-size: 13px; }
+
+  /* 44px touch targets */
+  .check-box { position: relative; }
+  .check-box::before { content: ''; position: absolute; inset: -16px; }
+  .task-item .check-box { margin-top: 4px; }
+  .week-item { padding-top: 13px; padding-bottom: 13px; }
+  .del {
+    opacity: 1; /* there is no hover to reveal it */
+    font-size: 20px;
+    width: 44px;
+    height: 44px;
+    margin: -11px -14px -11px -12px;
+  }
+  .backup { padding: 0 16px; }
+  .backup button { flex: 0 1 170px; min-height: 44px; padding: 0 4px; }
+
+  /* Four rows of seven days, big enough to tap */
+  .habit-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    padding: 0 14px 14px;
+  }
+  .habit-grid-label { padding-left: 14px; }
+  .day-dot { width: auto; height: 32px; }
+}
+
+@media (max-width:480px) {
+  .panel { padding-top: 32px; }
+  .panel-header { margin-bottom: 28px; }
+  nav { overflow-x: auto; scrollbar-width: none; }
+  nav::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 1 0 auto;
+    min-height: 48px;
+    padding: 0 3px;
+    font-size: 9px;
+    letter-spacing: 0.04em;
+  }
+  nav .tab.active::after { left: 4px; right: 4px; }
 }

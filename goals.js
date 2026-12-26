@@ -1,42 +1,58 @@
-const now = new Date();
-const todayKey = now.toISOString().slice(0,10);
+// Calendar date in local time as YYYY-MM-DD (toISOString would give the UTC date)
+function localKey(d) {
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+const dayNames  = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+const dayLabels = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 
 // Storage keys — daily resets each day, monthly each month, yearly each year, longterm persists
 const keys = {
-  daily:    'goals_daily_'    + now.toISOString().slice(0,10),
   weekly:   'goals_weekly',
-  monthly:  'goals_monthly_'  + now.toISOString().slice(0,7),
-  yearly:   'goals_yearly_'   + now.getFullYear(),
   longterm: 'goals_longterm',
   habits:   'goals_habits',
 };
 
-// Meta labels
-const metas = {
-  daily:    now.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'}).toUpperCase(),
-  monthly:  now.toLocaleDateString('en-US', {month:'long', year:'numeric'}).toUpperCase(),
-  yearly:   now.getFullYear().toString(),
-  longterm: 'ONGOING · NO DEADLINE',
-};
+let now, todayKey, todayIdx;
 
-Object.entries(metas).forEach(([id, val]) => {
-  const el = document.getElementById('meta-' + id);
-  if (el) el.textContent = val;
-});
+// Everything that depends on the current date; runs on load and when the day changes
+function setToday() {
+  now = new Date();
+  todayKey = localKey(now);
+  todayIdx = (now.getDay() + 6) % 7; // 0 = Monday
+
+  keys.daily   = 'goals_daily_'   + todayKey;
+  keys.monthly = 'goals_monthly_' + todayKey.slice(0,7);
+  keys.yearly  = 'goals_yearly_'  + todayKey.slice(0,4);
+
+  // Meta labels
+  const metas = {
+    daily:    now.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'}).toUpperCase(),
+    monthly:  now.toLocaleDateString('en-US', {month:'long', year:'numeric'}).toUpperCase(),
+    yearly:   now.getFullYear().toString(),
+    longterm: 'ONGOING · NO DEADLINE',
+  };
+  Object.entries(metas).forEach(([id, val]) => {
+    const el = document.getElementById('meta-' + id);
+    if (el) el.textContent = val;
+  });
+}
+setToday();
 
 // State
 const state = {};
-['daily','monthly','yearly','longterm'].forEach(id => {
-  state[id] = JSON.parse(localStorage.getItem(keys[id]) || '[]');
-});
+function loadLists() {
+  ['daily','monthly','yearly','longterm'].forEach(id => {
+    state[id] = JSON.parse(localStorage.getItem(keys[id]) || '[]');
+  });
+}
+loadLists();
 
 // Habits state: [{id, name, log: {date: bool}}]
 state.habits = JSON.parse(localStorage.getItem(keys.habits) || '[]');
 
 // Weekly timetable state: { monday: [{text}], ... }
-const dayNames  = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
-const dayLabels = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-const todayIdx  = (now.getDay() + 6) % 7; // 0 = Monday
 state.weekly = JSON.parse(localStorage.getItem(keys.weekly) || '{}');
 dayNames.forEach(d => { if (!state.weekly[d]) state.weekly[d] = []; });
 
@@ -101,7 +117,7 @@ function renderHistory(id) {
     const done = state.longterm.filter(t => t.done);
     histEl.innerHTML = '';
     if (done.length === 0) { histEl.style.display = 'none'; return; }
-    histEl.style.display = '';
+    histEl.style.display = 'block';
     const title = document.createElement('div');
     title.className = 'history-title';
     title.textContent = 'completed';
@@ -120,7 +136,8 @@ function renderHistory(id) {
   const histKeys = [];
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k && k.startsWith(prefix) && k !== currentKey) histKeys.push(k);
+    if (!k || !k.startsWith(prefix) || k === currentKey) continue;
+    if (JSON.parse(localStorage.getItem(k) || '[]').length) histKeys.push(k); // skip emptied periods
   }
   histKeys.sort().reverse();
   const limited = histKeys.slice(0, 7);
@@ -128,7 +145,7 @@ function renderHistory(id) {
   histEl.innerHTML = '';
   if (limited.length === 0) { histEl.style.display = 'none'; return; }
 
-  histEl.style.display = '';
+  histEl.style.display = 'block';
   const title = document.createElement('div');
   title.className = 'history-title';
   title.textContent = 'history';
@@ -137,7 +154,6 @@ function renderHistory(id) {
   limited.forEach(k => {
     const period = k.replace(prefix, '');
     const tasks = JSON.parse(localStorage.getItem(k) || '[]');
-    if (tasks.length === 0) return;
     const group = document.createElement('div');
     group.className = 'history-group';
     const label = document.createElement('div');
@@ -168,6 +184,7 @@ function remove(id, i) {
 document.querySelectorAll('.add-row input').forEach(input => {
   input.addEventListener('keydown', e => {
     if (e.key !== 'Enter') return;
+    checkDay();
     const val = e.target.value.trim();
     if (!val) return;
     const id = e.target.dataset.list;
@@ -188,8 +205,9 @@ document.querySelectorAll('.add-row input').forEach(input => {
 function calcStreak(log) {
   let streak = 0;
   const d = new Date(now);
+  if (!log[localKey(d)]) d.setDate(d.getDate()-1); // today still open: count up to yesterday
   while (true) {
-    const k = d.toISOString().slice(0,10);
+    const k = localKey(d);
     if (log[k]) { streak++; d.setDate(d.getDate()-1); }
     else break;
   }
@@ -202,7 +220,7 @@ function last28() {
   for (let i = 27; i >= 0; i--) {
     const d = new Date(now);
     d.setDate(d.getDate() - i);
-    days.push(d.toISOString().slice(0,10));
+    days.push(localKey(d));
   }
   return days;
 }
@@ -367,3 +385,98 @@ document.querySelectorAll('.tab').forEach(btn => {
 ['daily','monthly','yearly','longterm'].forEach(render);
 renderWeekly();
 renderHabits();
+
+// Day rollover: move to the new day's lists if the page stays open past midnight
+function checkDay() {
+  if (localKey(new Date()) === todayKey) return;
+  setToday();
+  loadLists();
+  ['daily','monthly','yearly','longterm'].forEach(id => render(id));
+  renderHabits();
+  // Only move the highlight, so a half-typed weekly activity isn't lost
+  document.querySelectorAll('.week-day').forEach((el, i) => el.classList.toggle('today', i === todayIdx));
+}
+setInterval(checkDay, 15000);
+window.addEventListener('focus', checkDay);
+window.addEventListener('pageshow', checkDay);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDay(); });
+
+// Backup
+const isObject   = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isTaskList = v => Array.isArray(v) && v.every(t => isObject(t) && typeof t.text === 'string');
+const backupFormats = [
+  [/^goals_(daily_\d{4}-\d{2}-\d{2}|monthly_\d{4}-\d{2}|yearly_\d{4}|longterm)$/, isTaskList],
+  [/^goals_weekly$/, v => isObject(v) && Object.entries(v).every(([d, acts]) => dayNames.includes(d) && isTaskList(acts))],
+  [/^goals_habits$/, v => Array.isArray(v) && v.every(h => isObject(h) && typeof h.name === 'string' && isObject(h.log))],
+];
+const backupFormat = key => backupFormats.find(([pattern]) => pattern.test(key));
+
+function storedGoals() {
+  const stored = {};
+  Object.keys(localStorage).filter(backupFormat).sort().forEach(k => { stored[k] = localStorage.getItem(k); });
+  return stored;
+}
+
+function replaceStoredGoals(items) {
+  Object.keys(storedGoals()).forEach(k => localStorage.removeItem(k));
+  Object.entries(items).forEach(([k, v]) => localStorage.setItem(k, v));
+}
+
+function exportBackup() {
+  const data = {};
+  Object.entries(storedGoals()).forEach(([k, v]) => { data[k] = JSON.parse(v); });
+  const backup = { app: 'goals', version: 1, exportedAt: new Date().toISOString(), data };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `goals-backup-${localKey(new Date())}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+// Returns the storage entries in a backup file, or throws if anything in it is not valid
+function parseBackup(text) {
+  const backup = JSON.parse(text);
+  if (!isObject(backup) || backup.app !== 'goals' || backup.version !== 1 || !isObject(backup.data)) {
+    throw new Error('Not a Goals backup');
+  }
+  const items = {};
+  Object.entries(backup.data).forEach(([k, v]) => {
+    const format = backupFormat(k);
+    if (!format || !format[1](v)) throw new Error('Invalid entry: ' + k);
+    items[k] = JSON.stringify(v);
+  });
+  return items;
+}
+
+async function importBackup(file) {
+  let items;
+  try {
+    items = parseBackup(await file.text());
+  } catch (err) {
+    alert('This file is not a valid Goals backup. Nothing was changed.');
+    return;
+  }
+  if (!confirm('Replace everything in Goals with this backup? Your current goals, history and habits will be overwritten.')) return;
+
+  const previous = storedGoals();
+  try {
+    replaceStoredGoals(items);
+  } catch (err) {
+    replaceStoredGoals(previous);
+    alert('The backup could not be saved in this browser. Your current data was kept.');
+    return;
+  }
+  location.reload();
+}
+
+const importFile = document.getElementById('import-file');
+document.getElementById('export-btn').addEventListener('click', exportBackup);
+document.getElementById('import-btn').addEventListener('click', () => importFile.click());
+importFile.addEventListener('change', () => {
+  const file = importFile.files[0];
+  importFile.value = ''; // lets the same file be chosen again
+  if (file) importBackup(file);
+});
