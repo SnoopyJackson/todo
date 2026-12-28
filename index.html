@@ -11,7 +11,8 @@
 <body>
 
 <nav id="nav">
-  <button class="tab active" data-id="daily">Daily</button>
+  <button class="tab active" data-id="home">Home</button>
+  <button class="tab" data-id="daily">Daily</button>
   <button class="tab" data-id="weekly">Weekly</button>
   <button class="tab" data-id="monthly">Monthly</button>
   <button class="tab" data-id="yearly">Yearly</button>
@@ -19,8 +20,147 @@
   <button class="tab" data-id="habits">Habits</button>
 </nav>
 
+<!-- HOME -->
+<div class="panel active" id="panel-home" data-id="home">
+  <div class="scene" id="scene">
+    <!-- Outside: sky, mountain, lake. Both drawings are anchored to the right, so phones crop the left. -->
+    <svg viewBox="0 0 560 300" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop class="glow-top" offset="0.1"/><stop class="glow-low" offset="0.65"/></linearGradient>
+        <radialGradient id="halo"><stop class="halo-in" offset="0.2"/><stop class="halo-out" offset="1"/></radialGradient>
+      </defs>
+      <rect width="560" height="240" fill="url(#glow)"/>
+      <g class="stars"><circle cx="70" cy="60" r="1"/><circle cx="130" cy="110" r="0.9"/><circle cx="196" cy="48" r="1.1"/><circle cx="250" cy="96" r="0.8"/><circle cx="296" cy="42" r="1.2"/><circle cx="322" cy="84" r="0.8"/><circle cx="352" cy="52" r="1"/><circle cx="388" cy="78" r="1.2"/><circle cx="412" cy="40" r="0.9"/><circle cx="446" cy="96" r="1"/><circle cx="466" cy="54" r="0.8"/></g>
+      <g id="scene-orb"><circle r="52" fill="url(#halo)"/><circle class="orb" r="17"/></g>
+      <g class="birds"><path d="M262 66q5-5 9 0q4-5 9 0"/><path d="M284 78q4-4 7 0q3-4 7 0"/><path d="M250 84q3-3 6 0q3-3 6 0"/></g>
+      <g class="clouds"><rect x="296" y="62" width="96" height="9" rx="4.5"/><rect x="322" y="53" width="58" height="10" rx="5"/><rect x="280" y="70" width="66" height="7" rx="3.5"/><rect x="396" y="92" width="90" height="8" rx="4"/><rect x="412" y="84" width="48" height="9" rx="4.5"/><rect x="96" y="60" width="110" height="8" rx="4"/><rect x="124" y="52" width="56" height="9" rx="4.5"/></g>
+
+      <path class="fuji" d="M196 200C262 186 316 150 344 114Q350 107 358 110T376 113C402 150 452 186 520 200Z"/>
+      <path class="fuji-snow" d="M344 114Q350 107 358 110T376 113Q384 125 392 134L384 131 379 139 371 130 364 141 357 131 349 140 343 131 333 137 329 133Q338 123 344 114Z"/>
+      <path class="hills-far" d="M0 200V164C36 150 60 146 92 160S150 178 186 164 250 156 286 176 350 190 392 178 470 158 560 172V204H0Z"/>
+      <g class="mist"><rect x="150" y="170" width="190" height="7" rx="3.5"/><rect x="230" y="178" width="220" height="8" rx="4"/><rect x="20" y="176" width="150" height="7" rx="3.5"/></g>
+      <path class="hills-near" d="M0 206V184l8-9 7 8 9-14 9 13 7-7 9 10 11-15 9 14 8-6 10 9 9-12 9 12 10-7 11 10 9-9 8 9 12-6 10 8 10-5 12 7 14-4 16 5 20-2H290C330 196 420 200 440 190l9-9 7 8 9-15 9 14 8-8 9 9 10-16 10 15 9-9 9 10 10-14 11 13 20-5V206Z"/>
+
+      <rect class="lake" y="199" width="560" height="42"/>
+      <g id="scene-glint" class="glint"><rect x="-15" y="202" width="30" height="1.5"/><rect x="-10" y="207" width="24" height="1.5"/><rect x="-18" y="212" width="28" height="1.5"/><rect x="-8" y="218" width="26" height="1.5"/><rect x="-14" y="225" width="22" height="1.5"/></g>
+      <g class="ripples"><rect x="60" y="210" width="60" height="1"/><rect x="170" y="218" width="80" height="1"/><rect x="250" y="206" width="44" height="1"/><rect x="386" y="214" width="60" height="1"/><rect x="290" y="229" width="70" height="1"/></g>
+      <g class="torii"><path d="M318 181Q345 187 372 181L370 188Q345 192 320 188Z"/><rect x="324" y="195" width="42" height="3.5"/><rect x="342.5" y="190" width="5" height="6"/><path d="M328 190h4.500l-1 34h-5Z"/><path d="M357.500 190h4.500l1.500 34h-5Z"/></g>
+      <path class="torii-shade" d="M326 225h6l1 9h-6ZM358 225h6l-1 9h-6Z"/>
+
+      <g class="branch">
+        <path class="bark" d="M490 74C468 72 452 80 436 78S418 84 408 92M458 77C450 88 444 94 432 100M474 74C468 64 458 58 448 57"/>
+        <g class="leaf-a"><circle cx="408" cy="92" r="5"/><circle cx="420" cy="83" r="6"/><circle cx="433" cy="100" r="5.5"/><circle cx="446" cy="90" r="6"/><circle cx="449" cy="57" r="5.5"/><circle cx="462" cy="70" r="7"/><circle cx="476" cy="82" r="7"/></g>
+        <g class="leaf-b"><circle cx="414" cy="88" r="3.5"/><circle cx="428" cy="77" r="4.5"/><circle cx="439" cy="96" r="3.5"/><circle cx="452" cy="82" r="4.5"/><circle cx="456" cy="60" r="4"/><circle cx="470" cy="64" r="5"/><circle cx="468" cy="90" r="4"/></g>
+      </g>
+    </svg>
+    <div class="scene-weather" id="scene-weather"></div>
+
+    <!-- Inside: the dojo -->
+    <svg viewBox="0 0 560 300" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+      <defs>
+        <radialGradient id="lamplight"><stop offset="0" stop-color="#ffc877" stop-opacity="0.6"/><stop offset="1" stop-color="#ffc877" stop-opacity="0"/></radialGradient>
+        <pattern id="lattice" width="14" height="12" patternUnits="userSpaceOnUse" y="8"><rect class="wood" width="2" height="12"/></pattern>
+      </defs>
+      <rect class="wood" width="560" height="9"/><rect y="8" width="560" height="12" fill="url(#lattice)"/><rect class="wood" y="20" width="560" height="5"/>
+
+      <rect class="porch" y="236" width="560" height="11"/>
+      <path class="seam" d="M0 240.500H560M0 244H560"/>
+      <rect class="mat" y="247" width="560" height="53"/>
+      <path class="mat-weave" d="M0 252H560M0 257H560M0 262H560M0 274H560M0 281H560M0 288H560M0 295H560"/>
+      <path class="mat-edge" d="M0 267H560M130 300 229 247M310 300 342 247M510 300 470 247"/>
+
+      <g class="shoji">
+        <rect class="paper" x="486" y="25" width="74" height="222"/>
+        <path class="bamboo" d="M532 247C530 180 534 110 528 40M532 150C520 146 512 150 504 160 516 160 524 158 532 150M531 112C542 104 550 104 558 108 548 116 540 118 531 112M530 84C518 78 510 80 502 88 514 92 522 90 530 84M533 190C543 184 551 184 559 190 549 196 541 196 533 190"/>
+        <path class="frame" d="M486 80.500H560M486 136H560M486 191.500H560M511 25V214M536 25V214"/>
+        <rect class="wood" x="486" y="214" width="74" height="33"/>
+        <rect class="wood" x="480" y="20" width="7" height="229"/>
+      </g>
+
+      <g class="chime"><path d="M330 25V37"/><path class="bell" d="M323 46a7 8 0 0 1 14 0Z"/><path d="M330 46V56"/><rect class="tag" x="327.5" y="56" width="5" height="14"/></g>
+
+      <ellipse class="lamplight" cx="461" cy="262" rx="92" ry="64" fill="url(#lamplight)"/>
+      <ellipse class="shade" cx="410" cy="288" rx="42" ry="5"/>
+      <g transform="translate(410 287)" class="person">
+        <path class="gi-dark" d="M-34-2C-37-12-20-17 0-17S37-12 34-2C22 4-22 4-34-2Z"/>
+        <g class="torso">
+          <rect class="skin" x="-3.5" y="-57" width="7" height="9"/>
+          <path class="gi" d="M-17-10C-19-24-21-34-18-43-14-49-6-51 0-51S14-49 18-43C21-34 19-24 17-10Z"/>
+          <path class="gi-dark" d="M-17-44C-26-35-30-20-28-8L-20-8C-20-19-18-28-15-33ZM17-44C26-35 30-20 28-8L20-8C20-19 18-28 15-33Z"/>
+          <path class="gi-line" d="M-8-50Q0-44 8-50M0-46V-21M-11-34Q-9-27-10-22M11-34Q9-27 10-22"/>
+          <rect class="belt-back" x="-18.5" y="-21" width="37" height="5" rx="1"/>
+          <ellipse class="hair" cx="0" cy="-64" rx="8" ry="9.5"/>
+          <path class="skin" d="M-8.500-65q-2.500 1-.5 5ZM8.500-65q2.500 1 .5 5Z"/>
+        </g>
+      </g>
+
+      <g class="lamp"><rect class="lamp-paper" x="453" y="242" width="17" height="34"/><path class="frame" d="M453 242H470M453 253H470M453 265H470M453 276H470M453 240V281M470 240V281"/></g>
+    </svg>
+    <div class="scene-text">
+      <div class="panel-title" id="home-title" aria-live="polite"></div>
+      <div class="scene-line" id="meta-home"></div>
+      <div class="scene-line" id="home-weather"></div>
+      <button type="button" class="scene-line" id="set-city" hidden>Set your city for weather</button>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-track"><div class="progress-fill" id="pf-home"></div></div>
+    <div class="progress-nums"><span id="ps-home"></span><span id="pp-home"></span></div>
+  </div>
+
+  <div class="add-row home-add" data-id="daily">
+    <span class="plus">+</span>
+    <input type="text" placeholder="add today&#8217;s task&#8230;" autocomplete="off" data-list="daily">
+    <span class="enter-hint">&#x21B5;</span>
+  </div>
+  <ul class="home-list" id="list-home"></ul>
+  <div class="empty" id="empty-home"><div class="empty-glyph">&#9671;</div>nothing planned today</div>
+
+  <div class="rituals">
+    <div class="ritual">
+      <button type="button" class="ritual-main" id="water-more" aria-label="Add a glass of water">
+        <span>Water</span>
+        <span class="ritual-art"><span class="glass"><i id="water-fill"></i></span></span>
+      </button>
+      <span class="ritual-count" id="water-count" aria-live="polite"></span>
+      <button type="button" class="ritual-less" id="water-less">undo</button>
+    </div>
+    <div class="ritual">
+      <button type="button" class="ritual-main" id="sport-more" aria-label="Add a sport session">
+        <span>Sport</span>
+        <span class="ritual-art"><span class="belt"><span id="belt-stripes"></span></span></span>
+      </button>
+      <span class="ritual-count" id="sport-count" aria-live="polite"></span>
+      <button type="button" class="ritual-less" id="sport-less">undo</button>
+    </div>
+    <div class="ritual">
+      <button type="button" class="ritual-main" id="mind-toggle" aria-pressed="false" aria-label="Breathe for one minute">
+        <span>Mind</span>
+        <span class="ritual-art"><span class="breath"></span></span>
+      </button>
+      <span class="ritual-count" id="mind-count"></span>
+      <span class="ritual-hint" id="mind-hint">tap to start</span>
+    </div>
+  </div>
+
+  <details class="home-settings" id="home-settings">
+    <summary>Home settings</summary>
+    <form id="city-form">
+      <label for="city-input">City</label>
+      <input type="text" id="city-input" autocomplete="off">
+      <button type="submit">Find</button>
+    </form>
+    <div class="city-line"><span id="city-status" aria-live="polite"></span><button type="button" id="city-clear" hidden>Remove</button></div>
+    <div id="city-results"></div>
+    <div class="target-line"><label for="water-target">Glasses a day</label><input type="number" id="water-target" min="1" max="14" inputmode="numeric"></div>
+    <div class="target-line"><label for="sport-target">Sessions a week</label><input type="number" id="sport-target" min="1" max="14" inputmode="numeric"></div>
+    <p>Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>
+  </details>
+</div>
+
 <!-- DAILY -->
-<div class="panel active" id="panel-daily" data-id="daily">
+<div class="panel" id="panel-daily" data-id="daily">
   <div class="panel-header">
     <div class="horizon-label">Daily</div>
     <div class="panel-title">Today&#8217;s<br><em>focus.</em></div>

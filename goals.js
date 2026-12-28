@@ -12,6 +12,7 @@ const keys = {
   weekly:   'goals_weekly',
   longterm: 'goals_longterm',
   habits:   'goals_habits',
+  settings: 'goals_settings',
 };
 
 let now, todayKey, todayIdx;
@@ -23,12 +24,15 @@ function setToday() {
   todayIdx = (now.getDay() + 6) % 7; // 0 = Monday
 
   keys.daily   = 'goals_daily_'   + todayKey;
+  keys.day     = 'goals_day_'     + todayKey;
   keys.monthly = 'goals_monthly_' + todayKey.slice(0,7);
   keys.yearly  = 'goals_yearly_'  + todayKey.slice(0,4);
 
   // Meta labels
+  const longDate = now.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'});
   const metas = {
-    daily:    now.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'}).toUpperCase(),
+    home:     longDate,
+    daily:    longDate.toUpperCase(),
     monthly:  now.toLocaleDateString('en-US', {month:'long', year:'numeric'}).toUpperCase(),
     yearly:   now.getFullYear().toString(),
     longterm: 'ONGOING · NO DEADLINE',
@@ -46,11 +50,15 @@ function loadLists() {
   ['daily','monthly','yearly','longterm'].forEach(id => {
     state[id] = JSON.parse(localStorage.getItem(keys[id]) || '[]');
   });
+  state.day = loadDay(todayKey);
 }
 loadLists();
 
 // Habits state: [{id, name, log: {date: bool}}]
 state.habits = JSON.parse(localStorage.getItem(keys.habits) || '[]');
+
+// Home settings: daily glasses, weekly sessions, and {name, lat, lon} of the weather city
+state.settings = Object.assign({ water: 8, sport: 4, place: null }, JSON.parse(localStorage.getItem(keys.settings) || '{}'));
 
 // Weekly timetable state: { monday: [{text}], ... }
 state.weekly = JSON.parse(localStorage.getItem(keys.weekly) || '{}');
@@ -95,6 +103,7 @@ function render(id) {
     li.querySelector('.del').addEventListener('click', () => remove(id, i));
     list.appendChild(li);
   });
+  if (id === 'daily') renderHome();
 }
 
 function formatPeriod(id, period) {
@@ -225,6 +234,13 @@ function last28() {
   return days;
 }
 
+function toggleHabit(i) {
+  const log = state.habits[i].log;
+  log[todayKey] = !log[todayKey];
+  localStorage.setItem(keys.habits, JSON.stringify(state.habits));
+  renderHabits();
+}
+
 function renderHabits() {
   const list  = document.getElementById('list-habits');
   const empty = document.getElementById('empty-habits');
@@ -274,11 +290,7 @@ function renderHabits() {
       cb.style.borderColor = 'var(--muted)';
     }
 
-    cb.addEventListener('click', () => {
-      habit.log[todayKey] = !habit.log[todayKey];
-      localStorage.setItem(keys.habits, JSON.stringify(state.habits));
-      renderHabits();
-    });
+    cb.addEventListener('click', () => toggleHabit(i));
 
     li.querySelector('.del').addEventListener('click', () => {
       state.habits.splice(i, 1);
@@ -302,6 +314,7 @@ function renderHabits() {
       grid.appendChild(dot);
     });
   });
+  renderHome();
 }
 
 function renderWeekly(focusDay) {
@@ -369,6 +382,7 @@ function renderWeekly(focusDay) {
     const fi = container.querySelector(`.week-day[data-day="${focusDay}"] input`);
     if (fi) fi.focus();
   }
+  renderHome();
 }
 
 // Tabs
@@ -381,33 +395,393 @@ document.querySelectorAll('.tab').forEach(btn => {
   });
 });
 
+// ── HOME ──
+
+// Per-day record: glasses of water, sport sessions, breathing minutes, weekly activities done
+function loadDay(date) {
+  return Object.assign({ water: 0, sport: 0, mind: 0, weekly: [] },
+    JSON.parse(localStorage.getItem('goals_day_' + date) || '{}'));
+}
+function saveDay() { localStorage.setItem(keys.day, JSON.stringify(state.day)); }
+function saveSettings() { localStorage.setItem(keys.settings, JSON.stringify(state.settings)); }
+
+// Everything planned for today, from Daily, Weekly and Habits
+function homeItems() {
+  const items = state.daily.map((t, i) => ({
+    text: t.text, done: !!t.done, tag: 'Daily', toggle: () => toggle('daily', i),
+  }));
+
+  // Weekly activities have no id, so repeats of the same text are numbered
+  const seen = new Map();
+  state.weekly[dayNames[todayIdx]].forEach(act => {
+    const n = (seen.get(act.text) || 0) + 1;
+    seen.set(act.text, n);
+    const key = n > 1 ? `${act.text} (${n})` : act.text;
+    items.push({
+      text: act.text, done: state.day.weekly.includes(key), tag: 'Weekly',
+      toggle: () => {
+        const done = state.day.weekly;
+        state.day.weekly = done.includes(key) ? done.filter(k => k !== key) : [...done, key];
+        saveDay(); renderHome();
+      },
+    });
+  });
+
+  state.habits.forEach((h, i) => {
+    const streak = calcStreak(h.log);
+    items.push({
+      text: h.name, done: !!h.log[todayKey], tag: streak ? `Habit · ${streak}d` : 'Habit',
+      toggle: () => toggleHabit(i),
+    });
+  });
+  return items;
+}
+
+let currentHomeItems = [], homeSignature = null, dayWon = false;
+
+function renderHome() {
+  const items = currentHomeItems = homeItems();
+  const list = document.getElementById('list-home');
+
+  // Rebuild only when the items change, so ticking one keeps its animation and focus
+  const signature = JSON.stringify(items.map(it => [it.text, it.tag.split(' ')[0]]));
+  if (signature !== homeSignature) {
+    homeSignature = signature;
+    list.innerHTML = '';
+    items.forEach((_, i) => {
+      const li = document.createElement('li');
+      li.innerHTML = `
+        <button type="button" class="home-item">
+          <span class="check-box">
+            <svg viewBox="0 0 10 8" fill="none" stroke="var(--bg)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="1,4 4,7 9,1"/>
+            </svg>
+          </span>
+          <span class="home-label"><span></span></span>
+          <span class="home-tag"></span>
+        </button>`;
+      li.firstElementChild.addEventListener('click', () => {
+        if (!checkDay()) currentHomeItems[i].toggle();
+      });
+      list.appendChild(li);
+    });
+  }
+  list.querySelectorAll('.home-item').forEach((btn, i) => {
+    btn.classList.toggle('done', items[i].done);
+    btn.setAttribute('aria-pressed', items[i].done);
+    btn.querySelector('.home-label span').textContent = items[i].text;
+    btn.querySelector('.home-tag').textContent = items[i].tag;
+  });
+
+  const total = items.length, done = items.filter(it => it.done).length;
+  const pct = total === 0 ? 0 : Math.round(done/total*100);
+  dayWon = total > 0 && done === total;
+  document.getElementById('empty-home').style.display = total === 0 ? 'block' : 'none';
+  document.getElementById('pf-home').style.width = pct + '%';
+  document.getElementById('ps-home').textContent = `${done} of ${total} done today`;
+  document.getElementById('pp-home').textContent = pct + '%';
+
+  renderRituals();
+  renderScene();
+}
+
+// Sessions since Monday
+function weekSport() {
+  let total = state.day.sport;
+  for (let i = 1; i <= todayIdx; i++) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    total += loadDay(localKey(d)).sport;
+  }
+  return total;
+}
+
+function renderRituals() {
+  const { water, sport } = state.settings;
+  const glasses = state.day.water, sessions = weekSport();
+
+  document.getElementById('water-fill').style.height = Math.min(glasses / water, 1) * 92 + '%';
+  document.getElementById('water-count').textContent = `${glasses} of ${water}`;
+  document.getElementById('water-less').disabled = glasses === 0;
+
+  const stripes = document.getElementById('belt-stripes');
+  while (stripes.children.length > sport) stripes.lastChild.remove();
+  while (stripes.children.length < sport) stripes.appendChild(document.createElement('i'));
+  [...stripes.children].forEach((s, i) => s.classList.toggle('on', i < sessions));
+  document.getElementById('sport-count').textContent = `${sessions} of ${sport}`;
+  document.getElementById('sport-less').disabled = state.day.sport === 0;
+
+  if (!breathStart) {
+    document.getElementById('mind-count').textContent = state.day.mind ? `${state.day.mind} min today` : '1 minute';
+  }
+}
+
+function countRitual(id, step) {
+  checkDay();
+  state.day[id] = Math.max(0, state.day[id] + step);
+  saveDay(); renderRituals();
+}
+['water', 'sport'].forEach(id => {
+  document.getElementById(id + '-more').addEventListener('click', () => countRitual(id, 1));
+  document.getElementById(id + '-less').addEventListener('click', () => countRitual(id, -1));
+});
+
+// One minute of breathing: 5 seconds in, 5 seconds out. Only a full minute counts.
+const BREATH_MS = 60000;
+let breathStart = 0, breathTimer = null;
+const mindBtn = document.getElementById('mind-toggle');
+
+function stopBreath() {
+  clearInterval(breathTimer);
+  breathStart = 0;
+  mindBtn.classList.remove('breathing');
+  mindBtn.setAttribute('aria-pressed', 'false');
+  document.getElementById('mind-hint').textContent = 'tap to start';
+  renderRituals();
+}
+function tickBreath() {
+  const elapsed = Date.now() - breathStart;
+  if (elapsed >= BREATH_MS) {
+    stopBreath();
+    countRitual('mind', 1);
+    return;
+  }
+  document.getElementById('mind-count').textContent = Math.floor(elapsed / 5000) % 2 ? 'breathe out' : 'breathe in';
+  document.getElementById('mind-hint').textContent = Math.ceil((BREATH_MS - elapsed) / 1000) + 's, tap to stop';
+}
+mindBtn.addEventListener('click', () => {
+  if (breathStart) { stopBreath(); return; }
+  breathStart = Date.now();
+  mindBtn.classList.add('breathing');
+  mindBtn.setAttribute('aria-pressed', 'true');
+  breathTimer = setInterval(tickBreath, 250);
+  tickBreath();
+});
+
+// ── SCENE ──
+const scene = document.getElementById('scene');
+for (let i = 0; i < 40; i++) {
+  const drop = document.createElement('i');
+  drop.className = 'drop';
+  drop.style.left = i * 2.5 + '%';
+  drop.style.animationDelay = -(i * 37 % 40) / 10 + 's';
+  document.getElementById('scene-weather').appendChild(drop);
+}
+for (let i = 0; i < 7; i++) {
+  const petal = document.createElement('i');
+  petal.className = 'petal';
+  petal.style.right = 80 + i * 13 + 'px';
+  petal.style.animationDelay = -(i * 5 % 11) + 's';
+  document.getElementById('scene-weather').appendChild(petal);
+}
+
+let weather = null; // {lat, lon, at, temp, code, sunrise, sunset}, times in ms
+const HOUR = 3600000;
+
+// Weather codes: https://open-meteo.com/en/docs
+function describeWeather(code) {
+  if (code <= 1) return ['clear', 'clear sky'];
+  if (code === 2) return ['cloudy', 'some clouds'];
+  if (code === 3) return ['overcast', 'overcast'];
+  if (code <= 48) return ['fog', 'fog'];
+  if (code <= 57) return ['rain', 'drizzle'];
+  if (code <= 67 || (code >= 80 && code <= 82)) return ['rain', 'rain'];
+  if (code <= 77 || code === 85 || code === 86) return ['snow', 'snow'];
+  return ['storm', 'thunderstorm'];
+}
+
+// Today's sunrise and sunset; 7:00 and 19:00 until a city is set
+function sunTimes(t) {
+  const at = (ms, fallbackHour) => {
+    const d = new Date(t);
+    if (ms) { const s = new Date(ms); d.setHours(s.getHours(), s.getMinutes(), 0, 0); }
+    else d.setHours(fallbackHour, 0, 0, 0);
+    return d.getTime();
+  };
+  return [at(weather && weather.sunrise, 7), at(weather && weather.sunset, 19)];
+}
+
+// Seasons are reversed for a city south of the equator
+function season(date) {
+  const place = state.settings.place;
+  const month = date.getMonth() + (place && place.lat < 0 ? 6 : 0);
+  return ['winter', 'spring', 'summer', 'autumn'][Math.floor((month + 1) % 12 / 3)];
+}
+
+function renderScene() {
+  const date = new Date(), t = date.getTime(), hour = date.getHours();
+  const [rise, set] = sunTimes(t);
+  const isDay = t >= rise && t < set;
+
+  let phase = isDay ? 'day' : 'night';
+  if (t > rise - 0.7 * HOUR && t < rise + 1.2 * HOUR) phase = 'dawn';
+  if (t > set - 1.2 * HOUR && t < set + 0.7 * HOUR) phase = 'dusk';
+
+  const fresh = weather && t - weather.at < 3 * HOUR;
+  const [sky, words] = fresh ? describeWeather(weather.code) : ['clear', ''];
+  scene.dataset.phase = phase;
+  scene.dataset.sky = sky;
+  scene.dataset.light = isDay ? 'sun' : 'moon';
+  scene.dataset.season = season(date);
+
+  // The sun crosses the sky from sunrise to sunset, the moon from sunset to sunrise
+  const from = isDay ? rise : (t >= set ? set : set - 24 * HOUR);
+  const to   = isDay ? set  : (t >= set ? rise + 24 * HOUR : rise);
+  const p = (t - from) / (to - from);
+  const x = Math.round(342 + 100 * p), y = Math.round(180 - 116 * Math.sin(Math.PI * p));
+  document.getElementById('scene-orb').setAttribute('transform', `translate(${x} ${y})`);
+  document.getElementById('scene-glint').setAttribute('transform', `translate(${x} 0)`);
+
+  let title = ['Rest', 'well.'];
+  if (hour >= 5 && hour < 12) title = ['Good', 'morning.'];
+  else if (hour >= 12 && hour < 18) title = ['Today’s', 'focus.'];
+  else if (hour >= 18 && hour < 22) title = ['Good', 'evening.'];
+  if (dayWon) title = ['Day', 'won.'];
+  const titleEl = document.getElementById('home-title');
+  const html = `${title[0]}<br><em>${title[1]}</em>`;
+  if (titleEl.dataset.title !== title.join(' ')) {
+    titleEl.dataset.title = title.join(' ');
+    titleEl.innerHTML = html;
+  }
+
+  const place = state.settings.place;
+  document.getElementById('home-weather').textContent =
+    fresh && place ? `${Math.round(weather.temp)}° · ${words} · ${place.name}` : (place ? place.name : '');
+  document.getElementById('set-city').hidden = !!place;
+}
+
+// Weather comes from Open-Meteo, which gets only the rounded position of the chosen city
+async function getJSON(url) {
+  const res = await fetch(url, { referrerPolicy: 'no-referrer' });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
+const isFor = (w, place) => !!w && !!place && w.lat === place.lat && w.lon === place.lon;
+
+async function updateWeather() {
+  const place = state.settings.place;
+  if (!isFor(weather, place)) {
+    const cached = JSON.parse(localStorage.getItem('goals_weather') || 'null');
+    weather = isFor(cached, place) ? cached : null;
+    renderScene();
+  }
+  if (!place || (weather && Date.now() - weather.at < HOUR / 2)) return;
+  try {
+    const data = await getJSON('https://api.open-meteo.com/v1/forecast' +
+      `?latitude=${place.lat}&longitude=${place.lon}&current=temperature_2m,weather_code` +
+      '&daily=sunrise,sunset&timezone=auto&forecast_days=1&timeformat=unixtime');
+    if (!isFor(place, state.settings.place)) return; // the city changed meanwhile
+    weather = {
+      lat: place.lat, lon: place.lon, at: Date.now(),
+      temp: data.current.temperature_2m, code: data.current.weather_code,
+      sunrise: data.daily.sunrise[0] * 1000, sunset: data.daily.sunset[0] * 1000,
+    };
+    localStorage.setItem('goals_weather', JSON.stringify(weather));
+    renderScene();
+  } catch (err) {
+    // No connection: the scene keeps following the clock
+  }
+}
+
+// ── HOME SETTINGS ──
+const cityInput = document.getElementById('city-input');
+const cityStatus = document.getElementById('city-status');
+const cityResults = document.getElementById('city-results');
+
+function setPlace(place) {
+  state.settings.place = place;
+  saveSettings();
+  cityResults.innerHTML = '';
+  cityInput.value = '';
+  renderSettings();
+  updateWeather();
+}
+
+function renderSettings() {
+  const { place, water, sport } = state.settings;
+  cityStatus.textContent = place ? `Weather for ${place.name}` : 'No city set';
+  document.getElementById('city-clear').hidden = !place;
+  document.getElementById('water-target').value = water;
+  document.getElementById('sport-target').value = sport;
+}
+
+document.getElementById('city-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = cityInput.value.trim();
+  if (!name) return;
+  cityResults.innerHTML = '';
+  cityStatus.textContent = 'Searching…';
+  try {
+    const data = await getJSON('https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&name=' + encodeURIComponent(name));
+    const found = data.results || [];
+    cityStatus.textContent = found.length ? 'Choose your city' : 'No city found with that name';
+    found.forEach(r => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = [r.name, r.admin1, r.country].filter(Boolean).join(', ');
+      // One decimal is about 10 km: enough for the weather
+      const round = n => Math.round(n * 10) / 10;
+      btn.addEventListener('click', () => setPlace({ name: r.name, lat: round(r.latitude), lon: round(r.longitude) }));
+      cityResults.appendChild(btn);
+    });
+  } catch (err) {
+    cityStatus.textContent = 'The search is not available right now. Try again later.';
+  }
+});
+document.getElementById('city-clear').addEventListener('click', () => {
+  localStorage.removeItem('goals_weather');
+  setPlace(null);
+});
+document.getElementById('set-city').addEventListener('click', () => {
+  document.getElementById('home-settings').open = true;
+  cityInput.focus();
+});
+
+const validTarget = n => Number.isInteger(n) && n >= 1 && n <= 14;
+['water', 'sport'].forEach(id => {
+  document.getElementById(id + '-target').addEventListener('change', e => {
+    const n = Number(e.target.value);
+    if (validTarget(n)) { state.settings[id] = n; saveSettings(); }
+    renderSettings(); renderRituals();
+  });
+});
+
 // Init
 ['daily','monthly','yearly','longterm'].forEach(render);
 renderWeekly();
 renderHabits();
+renderSettings();
+updateWeather();
 
 // Day rollover: move to the new day's lists if the page stays open past midnight
 function checkDay() {
-  if (localKey(new Date()) === todayKey) return;
+  if (localKey(new Date()) === todayKey) return false;
   setToday();
   loadLists();
   ['daily','monthly','yearly','longterm'].forEach(id => render(id));
   renderHabits();
   // Only move the highlight, so a half-typed weekly activity isn't lost
   document.querySelectorAll('.week-day').forEach((el, i) => el.classList.toggle('today', i === todayIdx));
+  return true;
 }
 setInterval(checkDay, 15000);
+setInterval(() => { if (!document.hidden) { renderScene(); updateWeather(); } }, 60000);
 window.addEventListener('focus', checkDay);
 window.addEventListener('pageshow', checkDay);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDay(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkDay(); renderScene(); updateWeather(); } });
 
 // Backup
 const isObject   = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isTaskList = v => Array.isArray(v) && v.every(t => isObject(t) && typeof t.text === 'string');
+const isCount    = v => Number.isInteger(v) && v >= 0;
+const isPlace    = v => isObject(v) && typeof v.name === 'string' && Number.isFinite(v.lat) && Number.isFinite(v.lon);
 const backupFormats = [
   [/^goals_(daily_\d{4}-\d{2}-\d{2}|monthly_\d{4}-\d{2}|yearly_\d{4}|longterm)$/, isTaskList],
   [/^goals_weekly$/, v => isObject(v) && Object.entries(v).every(([d, acts]) => dayNames.includes(d) && isTaskList(acts))],
   [/^goals_habits$/, v => Array.isArray(v) && v.every(h => isObject(h) && typeof h.name === 'string' && isObject(h.log))],
+  [/^goals_day_\d{4}-\d{2}-\d{2}$/, v => isObject(v) && isCount(v.water) && isCount(v.sport) && isCount(v.mind) && Array.isArray(v.weekly) && v.weekly.every(t => typeof t === 'string')],
+  [/^goals_settings$/, v => isObject(v) && validTarget(v.water) && validTarget(v.sport) && (v.place === null || isPlace(v.place))],
 ];
 const backupFormat = key => backupFormats.find(([pattern]) => pattern.test(key));
 

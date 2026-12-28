@@ -8,6 +8,7 @@
   --dim:      #555;
   --sub:      #888;
   --text:     #e2ddd6;
+  --home:     #d2c08f;
   --daily:    #a8c4a2;
   --weekly:   #a2c4b8;
   --monthly:  #a2b8c4;
@@ -53,7 +54,7 @@ nav {
   font-weight: 300;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  padding: 18px 24px;
+  padding: 18px clamp(8px, 2.2vw, 24px);
   cursor: pointer;
   position: relative;
   transition: color 0.2s;
@@ -69,6 +70,7 @@ nav {
 }
 
 .tab.active { color: var(--text); }
+.tab[data-id="home"].active::after     { background: var(--home);     left: 16px; right: 16px; }
 .tab[data-id="daily"].active::after    { background: var(--daily);    left: 16px; right: 16px; }
 .tab[data-id="weekly"].active::after   { background: var(--weekly);   left: 16px; right: 16px; }
 .tab[data-id="monthly"].active::after  { background: var(--monthly);  left: 16px; right: 16px; }
@@ -495,6 +497,198 @@ ul.task-list {
   opacity: 0.45;
 }
 
+/* ── HOME ── */
+.scene {
+  --sky: #2f6385; --glow: #a9c6cf; --orb: #fdf3cf; --halo: #fff2c4;
+  --fuji: #57788e; --snowcap: #cfdce3; --far: #45685f; --near: #1f3b36; --lake: #5d8ca0;
+  --wood: #2b1a11; --mat: #8d8857; --mat-line: #6f6b42; --paper: #d9d0bb; --gi: #ece7db; --gi-dark: #cfc9ba;
+  --lamp: #d8cba8; --lamplight: 0;
+  position: relative;
+  height: 300px;
+  overflow: hidden;
+  background: var(--sky);
+  transition: background 1.5s;
+}
+.scene[data-phase="dawn"] {
+  --sky: #5b4467; --glow: #f0ae8d; --orb: #ffe3b0; --halo: #ffcf9a;
+  --fuji: #705a78; --snowcap: #edc5bb; --far: #57465f; --near: #2b2436; --lake: #a87a80;
+  --wood: #22130f; --mat: #756b4a; --mat-line: #5b5239; --paper: #d8b795; --gi: #e6d5c8; --gi-dark: #c2aca4;
+  --lamp: #f3cf8e; --lamplight: 0.45;
+}
+.scene[data-phase="dusk"] {
+  --sky: #43294f; --glow: #e07a4c; --orb: #ffb46b; --halo: #ff9a57;
+  --fuji: #5d3b58; --snowcap: #d99a8c; --far: #40294a; --near: #1c1428; --lake: #94504f;
+  --wood: #1c0f0c; --mat: #675a3e; --mat-line: #4e432e; --paper: #d49a68; --gi: #dfc4b1; --gi-dark: #b3968b;
+  --lamp: #ffd28a; --lamplight: 0.75;
+}
+.scene[data-phase="night"] {
+  --sky: #0b1430; --glow: #2a3d68; --orb: #eef0f4; --halo: #b9c8ea;
+  --fuji: #1e2c4c; --snowcap: #7385a8; --far: #131f39; --near: #080f1f; --lake: #1a2a4a;
+  --wood: #130b09; --mat: #453d2b; --mat-line: #322c1f; --paper: #a8743f; --gi: #b3a390; --gi-dark: #857766;
+  --lamp: #ffd792; --lamplight: 1;
+}
+
+/* Grey weather takes the colour out of the sky and the water */
+.scene:is([data-sky="overcast"],[data-sky="fog"],[data-sky="rain"],[data-sky="snow"],[data-sky="storm"]) { --sky: #46555f; --glow: #8b9aa1; --orb: #a9b4ba; --halo: #a9b4ba; --fuji: #596a75; --snowcap: #aab6bd; --lake: #64747c; }
+.scene[data-sky="storm"] { --sky: #323b45; --glow: #5b6771; --lake: #46535c; }
+.scene[data-phase="night"]:is([data-sky="overcast"],[data-sky="fog"],[data-sky="rain"],[data-sky="snow"],[data-sky="storm"]) { --sky: #111827; --glow: #28334a; --orb: #4a5464; --halo: #4a5464; --fuji: #1b2535; --snowcap: #4d5a6c; --lake: #1a2433; }
+
+.scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene :is(path, circle, rect, ellipse) { transition: fill 1.5s, opacity 1.5s; }
+.glow-top { stop-color: var(--glow); stop-opacity: 0; }
+.glow-low { stop-color: var(--glow); stop-opacity: 0.95; }
+.halo-in  { stop-color: var(--halo); stop-opacity: 0.5; }
+.halo-out { stop-color: var(--halo); stop-opacity: 0; }
+.orb { fill: var(--orb); }
+.scene[data-light="moon"] .orb { r: 12px; }
+.fuji       { fill: var(--fuji); }
+.fuji-snow  { fill: var(--snowcap); }
+.hills-far  { fill: var(--far); }
+.hills-near { fill: var(--near); }
+.lake       { fill: var(--lake); }
+.mist { fill: var(--glow); opacity: 0.4; animation: drift 30s ease-in-out infinite alternate; }
+.ripples { fill: #fff; opacity: 0.18; }
+.glint { fill: var(--orb); opacity: 0.75; animation: shimmer 4s ease-in-out infinite alternate; }
+.scene:is([data-sky="overcast"],[data-sky="fog"],[data-sky="rain"],[data-sky="snow"],[data-sky="storm"]) .glint { visibility: hidden; }
+.torii { fill: #a8382a; }
+.torii-shade { fill: #a8382a; opacity: 0.35; }
+.scene[data-phase="night"] :is(.torii, .torii-shade) { fill: #54231f; }
+.birds { fill: none; stroke: #1d2f3a; stroke-width: 1.2; stroke-linecap: round; opacity: 0; }
+.scene:is([data-phase="day"],[data-phase="dawn"]):is([data-sky="clear"],[data-sky="cloudy"]) .birds { opacity: 0.6; }
+.stars { fill: #fff; opacity: 0; }
+.scene[data-phase="night"]:is([data-sky="clear"],[data-sky="cloudy"]) .stars { opacity: 0.8; }
+.clouds { fill: #eef2f2; opacity: 0; transition: opacity 1.5s; animation: drift 40s ease-in-out infinite alternate; }
+.scene[data-sky="cloudy"] .clouds { opacity: 0.5; }
+.scene:is([data-sky="overcast"],[data-sky="rain"],[data-sky="snow"],[data-sky="storm"]) .clouds { opacity: 0.28; }
+.scene[data-phase="night"] .clouds { fill: #7d8796; }
+
+/* The tree follows the season: blossom, green, red maple, snow */
+.scene { --leaf-a: #5f9159; --leaf-b: #43734a; }
+.scene[data-season="spring"] { --leaf-a: #f3bccb; --leaf-b: #dd8fa6; }
+.scene[data-season="autumn"] { --leaf-a: #d8672f; --leaf-b: #ad3b23; }
+.scene[data-season="winter"] { --leaf-a: #e8eef2; --leaf-b: #c2cfd8; }
+.bark { fill: none; stroke: #2a1b16; stroke-width: 2.6; stroke-linecap: round; }
+.leaf-a { fill: var(--leaf-a); }
+.leaf-b { fill: var(--leaf-b); }
+.scene[data-phase="night"] .branch { filter: brightness(0.45); }
+.scene:is([data-phase="dawn"],[data-phase="dusk"]) .branch { filter: brightness(0.8); }
+
+.wood { fill: var(--wood); }
+.porch { fill: color-mix(in srgb, var(--wood) 70%, #a8794f); }
+.seam, .frame { fill: none; stroke: var(--wood); stroke-width: 1.5; }
+.seam { stroke-width: 0.6; }
+.mat { fill: var(--mat); }
+.mat-weave { stroke: var(--mat-line); stroke-width: 0.5; opacity: 0.7; }
+.mat-edge { fill: none; stroke: color-mix(in srgb, var(--wood) 80%, #27402f); stroke-width: 3; }
+.paper { fill: var(--paper); }
+.bamboo { fill: var(--wood); fill-opacity: 0.16; stroke: var(--wood); stroke-opacity: 0.16; stroke-width: 2; }
+.chime path { stroke: #1a1210; stroke-width: 0.8; }
+.chime .bell { fill: #9fc3c4; fill-opacity: 0.85; }
+.chime .tag { fill: var(--gi); }
+.chime { transform-origin: 330px 25px; animation: sway 5s ease-in-out infinite alternate; }
+.lamplight { opacity: var(--lamplight); }
+.lamp-paper { fill: var(--lamp); }
+.shade { fill: #000; opacity: 0.28; }
+.gi { fill: var(--gi); }
+.gi-dark { fill: var(--gi-dark); }
+.gi-line { fill: none; stroke: #000; stroke-opacity: 0.18; stroke-width: 0.8; }
+.belt-back { fill: #6b3f22; }
+.hair { fill: #17110f; }
+.skin { fill: #a87355; }
+.scene[data-phase="night"] .skin { fill: #7d543d; }
+.torso { transform-origin: 0 -10px; animation: rest 6s ease-in-out infinite alternate; }
+
+/* Rain, snow and petals stay outside, behind the dojo */
+.scene-weather { position: absolute; inset: 0; }
+.scene[data-sky="fog"] .scene-weather { background: linear-gradient(transparent 25%, rgba(190,200,205,0.55) 65%); }
+.drop { display: none; position: absolute; top: -14px; width: 1px; height: 13px; background: #cfe0ee; opacity: 0.6; animation: fall 0.9s linear infinite; }
+.scene:is([data-sky="rain"],[data-sky="storm"]) .drop { display: block; }
+.scene[data-sky="snow"] .drop { display: block; width: 4px; height: 4px; border-radius: 50%; background: #fff; opacity: 0.8; animation-duration: 6s; }
+.petal { display: none; position: absolute; top: 80px; width: 5px; height: 4px; border-radius: 80% 0; background: var(--leaf-a); animation: petal 11s linear infinite; }
+.scene:is([data-season="spring"],[data-season="autumn"]):is([data-sky="clear"],[data-sky="cloudy"],[data-sky="overcast"]) .petal { display: block; }
+
+.scene-text { position: absolute; left: 24px; right: 24px; top: 36px; color: #fff; text-shadow: 0 1px 5px rgba(0,0,0,0.5); }
+.scene-text .panel-title { color: #fff; margin-bottom: 10px; }
+.scene-line { font-size: 11px; font-weight: 300; line-height: 1.7; letter-spacing: 0.04em; color: #fff; }
+button.scene-line { background: none; border: none; font-family: inherit; text-decoration: underline; text-underline-offset: 4px; padding: 4px 0; cursor: pointer; }
+
+.home-add { margin-top: 28px; }
+[data-id="home"] .progress-fill { background: var(--home); }
+.home-list { list-style: none; }
+.home-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: none;
+  font-family: inherit;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+}
+.home-item:hover { background: #151515; }
+.home-label { flex: 1; min-width: 0; font-size: 12px; font-weight: 200; letter-spacing: 0.03em; line-height: 1.55; overflow-wrap: anywhere; }
+.home-label span {
+  background: linear-gradient(var(--sub), var(--sub)) 0 55% / 0 1px no-repeat;
+  transition: background-size 0.35s, color 0.35s;
+}
+.home-item.done .home-label span { background-size: 100% 1px; color: var(--sub); }
+.home-item.done .check-box { background: var(--home); border-color: var(--home); animation: pop 0.3s; }
+.home-item.done .check-box svg { opacity: 1; }
+.home-tag { flex-shrink: 0; font-size: 10px; font-weight: 300; line-height: 1.9; color: var(--sub); }
+
+/* Water, sport, mind */
+.rituals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 28px; }
+.ritual { display: flex; flex-direction: column; align-items: center; border: 1px solid var(--border); background: var(--surface); text-align: center; }
+.ritual button { background: none; border: none; font-family: inherit; color: inherit; cursor: pointer; }
+.ritual-main { width: 100%; padding: 14px 6px 8px; font-size: 11px; font-weight: 300; }
+.ritual-main:hover { background: #151515; }
+.ritual-art { height: 104px; display: flex; align-items: center; justify-content: center; }
+.ritual-count { font-size: 11px; font-weight: 300; }
+.ritual .ritual-less, .ritual-hint { min-height: 36px; padding: 8px 6px; font-size: 10px; line-height: 1.6; color: var(--sub); }
+.ritual-hint { display: flex; align-items: center; justify-content: center; }
+.ritual .ritual-less:hover { color: var(--text); }
+.ritual .ritual-less:disabled { visibility: hidden; }
+
+.glass { position: relative; width: 50px; height: 76px; border: 2px solid #cfdbe2; border-top: none; border-radius: 0 0 9px 9px; overflow: hidden; }
+.glass i { position: absolute; left: 0; right: 0; bottom: 0; background: #4f93b8; transition: height 0.6s cubic-bezier(.3,1.5,.6,1); }
+.belt { display: flex; width: 90%; height: 26px; background: #7a4a28; }
+#belt-stripes { display: flex; justify-content: center; gap: 3px; width: 56%; margin: 0 9px 0 auto; padding: 0 5px; background: #050505; border: 1px solid #444; }
+#belt-stripes i { flex: 0 1 5px; background: #f1eee8; transform: scaleY(0); transition: transform 0.25s; }
+#belt-stripes i.on { transform: none; }
+.breath { width: 44px; height: 44px; border-radius: 50%; background: var(--longterm); }
+.breathing .breath { animation: breathe 10s ease-in-out infinite; }
+
+@keyframes fall    { to { transform: translateY(310px); } }
+@keyframes drift   { to { transform: translateX(30px); } }
+@keyframes shimmer { from { opacity: 0.4; } }
+@keyframes sway    { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes rest    { to { transform: scaleY(1.02); } }
+@keyframes petal   { 50% { transform: translate(-70px, 80px) rotate(200deg); } to { transform: translate(-190px, 170px) rotate(420deg); } }
+@keyframes pop     { 50% { transform: scale(1.35); } }
+@keyframes breathe { 50% { transform: scale(1.9); } }
+
+.home-settings { margin-top: 28px; border-top: 1px solid var(--border); font-size: 11px; font-weight: 300; color: var(--sub); }
+.home-settings summary { padding: 16px 0; cursor: pointer; }
+.home-settings form, .city-line, .target-line { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.city-line, .target-line { justify-content: space-between; }
+.home-settings input { background: var(--surface); border: 1px solid var(--border); border-radius: 0; padding: 9px 10px; font-family: inherit; font-size: 12px; color: var(--text); }
+#city-input { flex: 1; min-width: 0; }
+.target-line input { width: 72px; }
+.home-settings button { background: none; border: 1px solid var(--border); padding: 10px 14px; font-family: inherit; font-size: 11px; color: var(--text); cursor: pointer; }
+.home-settings button:hover { border-color: var(--dim); }
+#city-results button { display: block; width: 100%; margin-top: -1px; text-align: left; }
+.home-settings p { padding: 12px 0; }
+.home-settings a { color: inherit; }
+
+@media (prefers-reduced-motion: reduce) {
+  #panel-home, #panel-home * { animation: none !important; transition: none !important; }
+  .scene :is(.drop, .petal) { display: none !important; }
+}
+
 /* ── BACKUP ── */
 .backup {
   display: flex;
@@ -540,18 +734,21 @@ ul.task-list {
   }
 
   /* Below 16px, iOS Safari zooms the page when an input is focused */
-  .add-row input, .week-add-row input { font-size: 16px; min-width: 0; }
+  .add-row input, .week-add-row input, .home-settings input { font-size: 16px; min-width: 0; }
 
-  .task-label, .habit-name, .week-label { font-size: 14px; }
+  .task-label, .home-label, .habit-name, .week-label { font-size: 14px; }
   .horizon-label, .panel-meta, .progress-nums, .streak-badge,
   .week-day-name, .week-day-count, .habit-grid-label,
   .history-title, .history-period, .enter-hint, .backup button { font-size: 11px; }
   .history-item { font-size: 13px; }
+  .home-tag, .ritual .ritual-less, .ritual-hint { font-size: 11px; }
+  .ritual .ritual-less, .ritual-hint { width: 100%; min-height: 44px; }
+  .home-settings button { min-height: 44px; }
 
   /* 44px touch targets */
   .check-box { position: relative; }
   .check-box::before { content: ''; position: absolute; inset: -16px; }
-  .task-item .check-box { margin-top: 4px; }
+  .task-item .check-box, .home-item .check-box { margin-top: 4px; }
   .week-item { padding-top: 13px; padding-bottom: 13px; }
   .del {
     opacity: 1; /* there is no hover to reveal it */
@@ -587,4 +784,14 @@ ul.task-list {
     letter-spacing: 0.04em;
   }
   nav .tab.active::after { left: 4px; right: 4px; }
+
+  .scene { margin: -32px calc(-1 * max(16px, env(safe-area-inset-right))) 0 calc(-1 * max(16px, env(safe-area-inset-left))); }
+  .scene-text { left: 16px; right: 16px; }
+  .rituals { gap: 6px; }
+}
+
+/* Seven tabs on the narrowest iPhones */
+@media (max-width:350px) {
+  .chime { display: none; }
+  .tab { padding: 0 2px; letter-spacing: 0; }
 }
